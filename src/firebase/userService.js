@@ -1,47 +1,75 @@
 import { db } from './config'
-import { collection, getDocs } from 'firebase/firestore'
+import { collection, getDocs, query, where } from 'firebase/firestore'
 
-// Find which role this email belongs to
-// We check each collection since existing structure uses separate collections
-export async function getUserRole(email) {
-  const collections = ['admins', 'builders', 'sales manager', 'members']
-  
-  for (const col of collections) {
-    try {
-      const accessRef = collection(db, col)
-      const snapshot = await getDocs(accessRef)
-      
-      for (const doc of snapshot.docs) {
-        const data = doc.data()
-        // Check inside users array
-        if (data.users && Array.isArray(data.users)) {
-          const found = data.users.find(u => u.username === email)
-          if (found) {
-            return {
-              role: normalizeRole(col),
-              userData: found,
-              collection: col,
-              docId: doc.id,
-              error: null
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.error(`Error checking ${col}:`, err)
-    }
+// Get all builders under an admin (by created_by email)
+export async function getBuildersByAdmin(adminEmail) {
+  try {
+    const q = query(
+      collection(db, 'builders'),
+      where('created_by', '==', adminEmail)
+    )
+    const snapshot = await getDocs(q)
+    const users = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }))
+    return { users, error: null }
+  } catch (err) {
+    return { users: [], error: err.message }
   }
-  
-  return { role: null, userData: null, error: 'User role not found' }
 }
 
-// Normalize collection name to our role format
-function normalizeRole(col) {
-  switch (col) {
-    case 'admins': return 'admin'
-    case 'builders': return 'builder'
-    case 'sales manager': return 'sales_manager'
-    case 'members': return 'member'
-    default: return null
+// Get all sales managers under a builder (by created_by email)
+export async function getSalesManagersByBuilder(builderEmail) {
+  try {
+    const q = query(
+      collection(db, 'salesmanager'),
+      where('created_by', '==', builderEmail)
+    )
+    const snapshot = await getDocs(q)
+    const users = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }))
+    return { users, error: null }
+  } catch (err) {
+    return { users: [], error: err.message }
+  }
+}
+
+// Get all members under a sales manager (by created_by email)
+export async function getMembersBySalesManager(smEmail) {
+  try {
+    const q = query(
+      collection(db, 'members'),
+      where('created_by', '==', smEmail)
+    )
+    const snapshot = await getDocs(q)
+    const users = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }))
+    return { users, error: null }
+  } catch (err) {
+    return { users: [], error: err.message }
+  }
+}
+
+// Get full hierarchy under admin
+export async function getAllUsersUnderAdmin(adminEmail) {
+  try {
+    // Get builders
+    const buildersResult = await getBuildersByAdmin(adminEmail)
+    const builders = buildersResult.users
+
+    // Get sales managers under each builder
+    let salesManagers = []
+    let members = []
+
+    for (const builder of builders) {
+      const smsResult = await getSalesManagersByBuilder(builder.email)
+      salesManagers = [...salesManagers, ...smsResult.users]
+
+      // Get members under each sales manager
+      for (const sm of smsResult.users) {
+        const memsResult = await getMembersBySalesManager(sm.email)
+        members = [...members, ...memsResult.users]
+      }
+    }
+
+    return { builders, salesManagers, members, error: null }
+  } catch (err) {
+    return { builders: [], salesManagers: [], members: [], error: err.message }
   }
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { logout } from '../firebase/authService'
+import { useNavigate } from 'react-router-dom'
 
 const navItems = {
   admin: [
@@ -20,19 +21,26 @@ const navItems = {
 }
 
 function Sidebar({ activePage, setActivePage }) {
-  const { role, user } = useAuth()
+  const { role, profile, logoutUser } = useAuth()
+  const navigate = useNavigate()
   const items = navItems[role] || []
+
+  const handleLogout = () => {
+    logout()
+    logoutUser()
+    navigate('/')
+  }
 
   return (
     <div className="h-screen w-64 bg-gray-900 text-white flex flex-col fixed left-0 top-0">
-      
-      {/* Logo */}
+
       <div className="p-6 border-b border-gray-700">
-        <h1 className="text-xl font-bold text-white">RealEstate Dashboard</h1>
-        <p className="text-xs text-gray-400 mt-1 capitalize">{role?.replace('_', ' ')}</p>
+        <h1 className="text-xl font-bold text-white">RealEstate VR Dashboard</h1>
+        <p className="text-xs text-gray-400 mt-1 capitalize">
+          {role?.replace('_', ' ')}
+        </p>
       </div>
 
-      {/* Nav Items */}
       <nav className="flex-1 p-4 space-y-1">
         {items.map((item) => (
           <button
@@ -50,10 +58,17 @@ function Sidebar({ activePage, setActivePage }) {
         ))}
       </nav>
 
-      {/* User info + logout */}
       <div className="p-4 border-t border-gray-700">
-        <p className="text-xs text-gray-400 truncate mb-2">{user?.email || 'user@example.com'}</p>
-        <button className="w-full bg-red-600 hover:bg-red-700 text-white text-sm py-2 rounded-lg transition">
+        <p className="text-xs text-gray-400 truncate mb-1">
+          {profile?.name || profile?.email || 'User'}
+        </p>
+        <p className="text-xs text-gray-500 truncate mb-3">
+          {profile?.email}
+        </p>
+        <button
+          onClick={handleLogout}
+          className="w-full bg-red-600 hover:bg-red-700 text-white text-sm py-2 rounded-lg transition"
+        >
           Sign Out
         </button>
       </div>

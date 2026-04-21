@@ -1,38 +1,35 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import { onAuthStateChanged } from 'firebase/auth'
-import { auth } from '../firebase/config'
-import { getUserRole } from '../firebase/userService'
+import { getSession } from '../firebase/authService'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [role, setRole] = useState(null)
-  const [userData, setUserData] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Firebase listener — fires whenever auth state changes
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        setUser(firebaseUser)
-        // Fetch role from Firestore
-        const result = await getUserRole(firebaseUser.email)
-        setRole(result.role)
-        setUserData(result.userData)
-      } else {
-        setUser(null)
-        setRole(null)
-        setUserData(null)
-      }
-      setLoading(false)
-    })
-
-    return () => unsubscribe()
+    // Check localStorage for existing session
+    const session = getSession()
+    if (session) {
+      setProfile(session)
+      setRole(session.role)
+    }
+    setLoading(false)
   }, [])
 
+  function login(userData) {
+    setProfile(userData)
+    setRole(userData.role)
+  }
+
+  function logoutUser() {
+    setProfile(null)
+    setRole(null)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, role, userData, loading }}>
+    <AuthContext.Provider value={{ profile, role, loading, login, logoutUser }}>
       {children}
     </AuthContext.Provider>
   )

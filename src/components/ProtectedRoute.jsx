@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth()
+  const { profile, loading } = useAuth()
 
   if (loading) {
     return (
@@ -15,7 +15,7 @@ function ProtectedRoute({ children }) {
     )
   }
 
-  if (!user) {
+  if (!profile) {
     return <Navigate to="/" replace />
   }
 
