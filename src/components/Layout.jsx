@@ -7,10 +7,10 @@ function Layout({ children }) {
   return (
     <div className="flex">
       <Sidebar activePage={activePage} setActivePage={setActivePage} />
-      
-      {/* Main content — offset by sidebar width */}
       <div className="ml-64 flex-1 min-h-screen bg-gray-100 p-8">
-        {children}
+        {typeof children === 'function'
+          ? children({ activePage, setActivePage })
+          : children}
       </div>
     </div>
   )
