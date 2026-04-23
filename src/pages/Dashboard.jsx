@@ -53,7 +53,6 @@ function Dashboard() {
     setLoading(false)
   }
 
-  // Maps a section label to { rows, addLabel, createRole, deleteRole }
   function getSectionConfig(activePage) {
     switch (activePage) {
       case 'Builders':
@@ -81,7 +80,6 @@ function Dashboard() {
           canAdd: role === 'admin' || role === 'builder' || role === 'sales_manager',
         }
       default:
-        // 'Dashboard' — show immediate child table same as before
         if (role === 'admin') return {
           rows: data.builders, addLabel: 'Builder',
           createRole: 'builder', deleteRole: 'builder', canAdd: true
@@ -144,15 +142,23 @@ function Dashboard() {
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-gray-500 text-sm mt-3">Loading dashboard...</p>
-        </div>
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#030712', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{
+          width: '40px', height: '40px',
+          border: '3px solid #1F2937',
+          borderTopColor: '#6366F1',
+          borderRadius: '50%',
+          animation: 'spin 0.8s linear infinite',
+          margin: '0 auto',
+        }} />
+        <p style={{ color: '#9CA3AF', fontSize: '14px', marginTop: '12px' }}>Loading dashboard...</p>
       </div>
-    )
-  }
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  )
+}
 
   return (
     <Layout>
@@ -162,40 +168,56 @@ function Dashboard() {
 
         return (
           <>
-            {/* Page header */}
-            <div className="mb-8">
-              <h1 className="text-2xl font-bold text-gray-800">
+            <div style={{ marginBottom: '32px' }}>
+              <h1 style={{
+                color: '#F9FAFB',
+                fontSize: '30px',
+                fontWeight: 700,
+                lineHeight: '36px',
+                marginBottom: '6px'
+              }}>
                 {activePage === 'Dashboard'
                   ? `${formatRoleLabel(role)} Dashboard`
                   : activePage}
               </h1>
-              <p className="text-gray-500 text-sm mt-1">
+              <p style={{ color: '#9CA3AF', fontSize: '14px' }}>
                 {isDashboardHome
-                  ? `Welcome back, ${profile?.name || profile?.email}!`
+                  ? `Welcome, ${profile?.name || profile?.email}!`
                   : `Manage all ${activePage.toLowerCase()} in your network`}
               </p>
             </div>
 
             {error && (
-              <div className="mb-6 bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-lg">
+              <div style={{
+                marginBottom: '24px',
+                backgroundColor: 'rgba(239,68,68,0.1)',
+                border: '1px solid rgba(239,68,68,0.3)',
+                color: '#F87171',
+                fontSize: '14px',
+                padding: '12px 16px',
+                borderRadius: '8px',
+              }}>
                 {error}
               </div>
             )}
 
-            {/* Stats only on Dashboard home */}
             {isDashboardHome && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                {getStats().map((stat) => (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: '24px',
+                marginBottom: '48px'
+              }}>
+                {getStats().map(stat => (
                   <StatsCard key={stat.label} {...stat} />
                 ))}
               </div>
             )}
 
-            {/* Section table */}
             <UserTable
               columns={['Name', 'Email', 'Type']}
               data={section.rows}
-              onDelete={(row) => handleDelete(row, section.deleteRole)}
+              onDelete={row => handleDelete(row, section.deleteRole)}
               onAdd={section.canAdd ? () => {
                 setModalTargetRole(section.createRole)
                 setModalOpen(true)

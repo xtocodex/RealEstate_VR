@@ -5,9 +5,9 @@ function Layout({ children }) {
   const [activePage, setActivePage] = useState('Dashboard')
 
   return (
-    <div className="flex">
+    <div className="flex min-h-screen" style={{ backgroundColor: '#030712' }}>
       <Sidebar activePage={activePage} setActivePage={setActivePage} />
-      <div className="ml-64 flex-1 min-h-screen bg-gray-100 p-8">
+      <div className="flex-1 min-h-screen p-8" style={{ marginLeft: '240px', backgroundColor: '#030712' }}>
         {typeof children === 'function'
           ? children({ activePage, setActivePage })
           : children}
