@@ -8,15 +8,18 @@ const navItems = {
     { label: 'Builders', icon: '🏗️' },
     { label: 'Sales Managers', icon: '👥' },
     { label: 'Members', icon: '👤' },
+    { label: 'Players', icon: '🎮' }
   ],
   builder: [
     { label: 'Dashboard', icon: '🏗️' },
     { label: 'Sales Managers', icon: '👥' },
     { label: 'Members', icon: '👤' },
+    { label: 'Players', icon: '🎮' }
   ],
   sales_manager: [
     { label: 'Dashboard', icon: '📊' },
     { label: 'Members', icon: '👤' },
+    { label: 'Players', icon: '🎮' }
   ],
 }
 

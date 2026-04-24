@@ -73,3 +73,22 @@ export async function getAllUsersUnderAdmin(adminEmail) {
     return { builders: [], salesManagers: [], members: [], error: err.message }
   }
 }
+
+
+// Get add getPlayers collection for dashboard view 
+export async function getPlayers() {
+  try {
+    const snapshot = await getDocs(collection(db, 'players'))
+    const players = snapshot.docs.map(doc => ({
+      docId: doc.id,
+      ...doc.data(),
+      createdAt: doc.data().createdAt?.toDate().toLocaleDateString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      }) || '—'
+    }))
+    return { players, error: null }
+  } catch (err) {
+    console.error('Get players error:', err)
+    return { players: [], error: err.message }
+  }
+}

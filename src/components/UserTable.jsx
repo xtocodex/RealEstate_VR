@@ -1,4 +1,4 @@
-function UserTable({ columns, data, onDelete, onAdd, addLabel }) {
+function UserTable({ columns, data = [], onDelete, onAdd, addLabel }) {
   return (
     <div
       style={{
@@ -133,18 +133,36 @@ function UserTable({ columns, data, onDelete, onAdd, addLabel }) {
               (e.currentTarget.style.backgroundColor = '#111827')
             }
           >
-            {columns.map((col) => (
+            
+         {columns.map((col) => {
+            const columnKeyMap = {
+            'Name': 'name',
+            'Email': 'email',
+            'Type': 'type',
+            'Company': 'company_name',
+            'Phone': 'phone',
+            'Address': 'address',
+            'Role': 'role',
+            'Phone Number': 'phoneNumber',
+            'BHK': 'bhk',
+            'Building': 'building',
+            'Total Sessions': 'totalSessions',
+            'Created At': 'createdAt',
+          }
+          const key = columnKeyMap[col] || col.toLowerCase()
+            return (
               <div
                 key={col}
                 style={{
                   color: '#F9FAFB',
                   fontSize: '14px',
-                  fontWeight: 500,
-                }}
-              >
-                {row[col.toLowerCase()] || '—'}
-              </div>
-            ))}
+                fontWeight: 500,
+                 }}
+    >
+      {row[key] || '—'}
+    </div>
+  )
+})}
 
             <div style={{ textAlign: 'right' }}>
               <button

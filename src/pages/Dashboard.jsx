@@ -7,7 +7,8 @@ import { useAuth } from '../context/AuthContext'
 import {
   getAllUsersUnderAdmin,
   getSalesManagersByBuilder,
-  getMembersBySalesManager
+  getMembersBySalesManager,
+  getPlayers
 } from '../firebase/userService'
 import { createUser, deleteUser } from '../firebase/authService'
 
@@ -15,38 +16,79 @@ function Dashboard() {
   const { role, profile } = useAuth()
   const [modalOpen, setModalOpen] = useState(false)
   const [modalTargetRole, setModalTargetRole] = useState('')
-  const [data, setData] = useState({ builders: [], salesManagers: [], members: [] })
+  const [data, setData] = useState({
+    builders: [],
+    salesManagers: [],
+    members: [],
+    players: [] // ✅ exists
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!profile || !role) return
     fetchData()
+    fetchPlayersData()
   }, [profile, role])
 
+  // ✅ Fetch Players
+  async function fetchPlayersData() {
+    const result = await getPlayers()
+    if (!result.error) {
+      setData(prev => ({ ...prev, players: result.players }))
+    }
+  }
+
+  // ✅ FIXED FUNCTION (preserve players)
   async function fetchData() {
     setLoading(true)
     setError('')
     try {
+      const createdBy = profile.company_name
+        ? `${profile.email} | ${profile.company_name}`
+        : profile.email
+
       if (role === 'admin') {
-        const result = await getAllUsersUnderAdmin(profile.email)
-        setData({
+        const result = await getAllUsersUnderAdmin(createdBy)
+
+        setData(prev => ({
+          ...prev,
           builders: result.builders,
           salesManagers: result.salesManagers,
           members: result.members
-        })
+        }))
+
       } else if (role === 'builder') {
-        const smsResult = await getSalesManagersByBuilder(profile.email)
+        const smsResult = await getSalesManagersByBuilder(createdBy)
+
         let members = []
         for (const sm of smsResult.users) {
-          const memsResult = await getMembersBySalesManager(sm.email)
+          const smCreatedBy = sm.company_name
+            ? `${sm.email} | ${sm.company_name}`
+            : sm.email
+
+          const memsResult = await getMembersBySalesManager(smCreatedBy)
           members = [...members, ...memsResult.users]
         }
-        setData({ builders: [], salesManagers: smsResult.users, members })
+
+        setData(prev => ({
+          ...prev,
+          builders: [],
+          salesManagers: smsResult.users,
+          members
+        }))
+
       } else if (role === 'sales_manager') {
-        const memsResult = await getMembersBySalesManager(profile.email)
-        setData({ builders: [], salesManagers: [], members: memsResult.users })
+        const memsResult = await getMembersBySalesManager(createdBy)
+
+        setData(prev => ({
+          ...prev,
+          builders: [],
+          salesManagers: [],
+          members: memsResult.users
+        }))
       }
+
     } catch (err) {
       setError('Failed to load data. Please refresh.')
     }
@@ -79,18 +121,35 @@ function Dashboard() {
           deleteRole: 'member',
           canAdd: role === 'admin' || role === 'builder' || role === 'sales_manager',
         }
+      case 'Players':
+        return {
+          rows: data.players,
+          addLabel: 'Player',
+          createRole: '',
+          deleteRole: '',
+          canAdd: false,
+        }
       default:
         if (role === 'admin') return {
-          rows: data.builders, addLabel: 'Builder',
-          createRole: 'builder', deleteRole: 'builder', canAdd: true
+          rows: data.builders,
+          addLabel: 'Builder',
+          createRole: 'builder',
+          deleteRole: 'builder',
+          canAdd: true
         }
         if (role === 'builder') return {
-          rows: data.salesManagers, addLabel: 'Sales Manager',
-          createRole: 'sales_manager', deleteRole: 'sales_manager', canAdd: true
+          rows: data.salesManagers,
+          addLabel: 'Sales Manager',
+          createRole: 'sales_manager',
+          deleteRole: 'sales_manager',
+          canAdd: true
         }
         if (role === 'sales_manager') return {
-          rows: data.members, addLabel: 'Member',
-          createRole: 'member', deleteRole: 'member', canAdd: true
+          rows: data.members,
+          addLabel: 'Member',
+          createRole: 'member',
+          deleteRole: 'member',
+          canAdd: true
         }
         return { rows: [], addLabel: '', createRole: '', deleteRole: '', canAdd: false }
     }
@@ -113,15 +172,27 @@ function Dashboard() {
   }
 
   async function handleCreate(formData) {
+    const createdBy = profile.company_name
+      ? `${profile.email} | ${profile.company_name}`
+      : profile.email
+
     const { error } = await createUser({
       name: formData.name,
       email: formData.email,
       password: formData.password,
       type: formData.type,
       role: modalTargetRole,
-      createdBy: profile.email
+      createdBy,
+      companyName: formData.companyName,
+      address: formData.address,
+      phone: formData.phone
     })
-    if (error) { alert(error); return }
+
+    if (error) {
+      alert(error)
+      return
+    }
+
     setModalOpen(false)
     fetchData()
   }
@@ -129,8 +200,13 @@ function Dashboard() {
   async function handleDelete(row, deleteRole) {
     const confirmed = window.confirm(`Delete ${row.name || row.email}? This cannot be undone.`)
     if (!confirmed) return
+
     const { error } = await deleteUser(deleteRole, row.docId)
-    if (error) { alert(error); return }
+    if (error) {
+      alert(error)
+      return
+    }
+
     fetchData()
   }
 
@@ -142,23 +218,26 @@ function Dashboard() {
   }
 
   if (loading) {
-  return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#030712', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{
-          width: '40px', height: '40px',
-          border: '3px solid #1F2937',
-          borderTopColor: '#6366F1',
-          borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
-          margin: '0 auto',
-        }} />
-        <p style={{ color: '#9CA3AF', fontSize: '14px', marginTop: '12px' }}>Loading dashboard...</p>
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#030712', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{
+            width: '40px',
+            height: '40px',
+            border: '3px solid #1F2937',
+            borderTopColor: '#6366F1',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+            margin: '0 auto',
+          }} />
+          <p style={{ color: '#9CA3AF', fontSize: '14px', marginTop: '12px' }}>
+            Loading dashboard...
+          </p>
+        </div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    </div>
-  )
-}
+    )
+  }
 
   return (
     <Layout>
@@ -214,10 +293,15 @@ function Dashboard() {
               </div>
             )}
 
+            {/* Dynamic columns for Players */}
             <UserTable
-              columns={['Name', 'Email', 'Type']}
+              columns={
+                activePage === 'Players'
+                  ? ['Name', 'Phone Number', 'BHK', 'Building', 'Total Sessions', 'Created At']
+                  : ['Name', 'Email', 'Type']
+              }
               data={section.rows}
-              onDelete={row => handleDelete(row, section.deleteRole)}
+              onDelete={(row) => handleDelete(row, section.deleteRole)}
               onAdd={section.canAdd ? () => {
                 setModalTargetRole(section.createRole)
                 setModalOpen(true)
