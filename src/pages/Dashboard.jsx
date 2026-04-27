@@ -61,15 +61,14 @@ function Dashboard() {
       } else if (role === 'builder') {
         const smsResult = await getSalesManagersByBuilder(createdBy)
 
-        let members = []
-        for (const sm of smsResult.users) {
+        const memberGroups = await Promise.all(smsResult.users.map(sm => {
           const smCreatedBy = sm.company_name
             ? `${sm.email} | ${sm.company_name}`
             : sm.email
 
-          const memsResult = await getMembersBySalesManager(smCreatedBy)
-          members = [...members, ...memsResult.users]
-        }
+          return getMembersBySalesManager(smCreatedBy)
+        }))
+        const members = memberGroups.flatMap(result => result.users)
 
         setData(prev => ({
           ...prev,

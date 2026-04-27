@@ -9,6 +9,7 @@ function CreateUserModal({ isOpen, onClose, onSubmit, role }) {
   const [address, setAddress] = useState('')
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
+  const [emailError, setEmailError] = useState('')
   const [phoneError, setPhoneError] = useState('')
   if (!isOpen) return null
 
@@ -18,6 +19,12 @@ function CreateUserModal({ isOpen, onClose, onSubmit, role }) {
 const handleSubmit = async () => {
   if (!name || !email || !password || !type) {
     alert('Please fill all required fields')
+    return
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+  if (!emailRegex.test(email.trim())) {
+    setEmailError('Enter a valid email address')
     return
   }
 
@@ -33,22 +40,23 @@ const handleSubmit = async () => {
 
   // Phone validation for builder and sales manager
   if ((isBuilder || isSalesManager) && phone) {
-    const phoneRegex = /^\+?[0-9]{7,15}$/
+    const phoneRegex = /^[6-9]\d{9}$/
     if (!phoneRegex.test(phone.trim())) {
-      setPhoneError('Enter a valid phone number (7–15 digits, optional +)')
+      setPhoneError('Enter a valid 10-digit Indian mobile number')
       return
     }
   }
 
+  setEmailError('')
   setPhoneError('')
   setLoading(true)
   await onSubmit({
     name,
-    email,
+    email: email.trim(),
     password,
     type,
-    ...(isBuilder && { companyName, address, phone }),
-    ...(isSalesManager && { phone })
+    ...(isBuilder && { companyName, address, phone: `+91${phone.trim()}` }),
+    ...(isSalesManager && { phone: `+91${phone.trim()}` })
   })
   setLoading(false)
   setName(''); setEmail(''); setPassword(''); setType('')
@@ -79,6 +87,10 @@ const handleSubmit = async () => {
 
   const handleFocus = e => e.target.style.borderColor = '#6366F1'
   const handleBlur = e => e.target.style.borderColor = '#1F2937'
+  const handlePhoneChange = e => {
+    setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+    setPhoneError('')
+  }
 
   return (
     <div
@@ -168,13 +180,18 @@ const handleSubmit = async () => {
             <input
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={e => { setEmail(e.target.value); setEmailError('') }}
               placeholder="Enter email"
               disabled={loading}
               style={{ ...inputStyle, opacity: loading ? 0.6 : 1 }}
               onFocus={handleFocus}
               onBlur={handleBlur}
             />
+            {emailError ? (
+              <p style={{ color: '#F87171', fontSize: '12px', marginTop: '6px' }}>
+                {emailError}
+              </p>
+            ) : null}
           </div>
 
           {/* Password */}
@@ -257,16 +274,37 @@ const handleSubmit = async () => {
     {/* Phone */}
     <div>
       <label style={labelStyle}>Phone No</label>
-      <input
-        type="tel"
-        value={phone}
-        onChange={e => { setPhone(e.target.value); setPhoneError('') }}
-        placeholder="Enter phone number"
-        disabled={loading}
-        style={{ ...inputStyle, opacity: loading ? 0.6 : 1 }}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-      />
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <span
+          style={{
+            backgroundColor: '#0F172A',
+            border: '1px solid #1F2937',
+            borderRight: 'none',
+            borderRadius: '8px 0 0 8px',
+            padding: '12px 12px',
+            color: '#F9FAFB',
+            fontSize: '14px',
+            opacity: loading ? 0.6 : 1,
+          }}
+        >
+          +91
+        </span>
+        <input
+          type="tel"
+          inputMode="numeric"
+          value={phone}
+          onChange={handlePhoneChange}
+          placeholder="9876543210"
+          disabled={loading}
+          style={{
+            ...inputStyle,
+            borderRadius: '0 8px 8px 0',
+            opacity: loading ? 0.6 : 1,
+          }}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+        />
+      </div>
     </div>
 
     {/*  Error message --> Phone validation */}
@@ -286,16 +324,37 @@ const handleSubmit = async () => {
 
     <div>
       <label style={labelStyle}>Phone No</label>
-      <input
-        type="tel"
-        value={phone}
-        onChange={e => { setPhone(e.target.value); setPhoneError('') }}
-        placeholder="Enter phone number"
-        disabled={loading}
-        style={{ ...inputStyle, opacity: loading ? 0.6 : 1 }}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-      />
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <span
+          style={{
+            backgroundColor: '#0F172A',
+            border: '1px solid #1F2937',
+            borderRight: 'none',
+            borderRadius: '8px 0 0 8px',
+            padding: '12px 12px',
+            color: '#F9FAFB',
+            fontSize: '14px',
+            opacity: loading ? 0.6 : 1,
+          }}
+        >
+          +91
+        </span>
+        <input
+          type="tel"
+          inputMode="numeric"
+          value={phone}
+          onChange={handlePhoneChange}
+          placeholder="9876543210"
+          disabled={loading}
+          style={{
+            ...inputStyle,
+            borderRadius: '0 8px 8px 0',
+            opacity: loading ? 0.6 : 1,
+          }}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+        />
+      </div>
     </div>
 
     {/*  Error message --> Phone validation */}
@@ -380,5 +439,4 @@ const handleSubmit = async () => {
 }
 
 export default CreateUserModal
-
 
