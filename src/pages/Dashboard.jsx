@@ -300,7 +300,7 @@ function Dashboard() {
                   : ['Name', 'Email', 'Type']
               }
               data={section.rows}
-              onDelete={(row) => handleDelete(row, section.deleteRole)}
+              onDelete={section.deleteRole ? (row) => handleDelete(row, section.deleteRole) : null}
               onAdd={section.canAdd ? () => {
                 setModalTargetRole(section.createRole)
                 setModalOpen(true)

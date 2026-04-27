@@ -63,7 +63,7 @@ function UserTable({ columns, data = [], onDelete, onAdd, addLabel }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${columns.length}, 1fr) 80px`,
+          gridTemplateColumns: onDelete ? `repeat(${columns.length}, 1fr) 80px` : `repeat(${columns.length}, 1fr)`,
           padding: '0 24px',
           borderBottom: '1px solid #1F2937',
         }}
@@ -83,19 +83,21 @@ function UserTable({ columns, data = [], onDelete, onAdd, addLabel }) {
             {col}
           </div>
         ))}
-        <div
-          style={{
-            padding: '12px 0',
-            color: '#9CA3AF',
-            fontSize: '12px',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-            textAlign: 'right',
-          }}
-        >
-          Actions
-        </div>
+        {onDelete && (
+          <div
+            style={{
+              padding: '12px 0',
+              color: '#9CA3AF',
+              fontSize: '12px',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              textAlign: 'right',
+            }}
+          >
+            Actions
+          </div>
+        )}
       </div>
 
       {/* Rows */}
@@ -116,7 +118,7 @@ function UserTable({ columns, data = [], onDelete, onAdd, addLabel }) {
             key={index}
             style={{
               display: 'grid',
-              gridTemplateColumns: `repeat(${columns.length}, 1fr) 80px`,
+              gridTemplateColumns: onDelete ? `repeat(${columns.length}, 1fr) 80px` : `repeat(${columns.length}, 1fr)`,
               padding: '0 24px',
               borderBottom:
                 index < data.length - 1 ? '1px solid #1F2937' : 'none',
@@ -164,32 +166,33 @@ function UserTable({ columns, data = [], onDelete, onAdd, addLabel }) {
   )
 })}
 
-            <div style={{ textAlign: 'right' }}>
-              <button
-                onClick={() => onDelete && onDelete(row)}
-                style={{
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  color: '#9CA3AF',
-                  cursor: 'pointer',
-                  fontSize: '14px',
-                  padding: '4px 8px',
-                  borderRadius: '6px',
-                  transition: 'color 0.15s, background-color 0.15s',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#F87171';
-                  e.currentTarget.style.backgroundColor =
-                    'rgba(239,68,68,0.1)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = '#9CA3AF';
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-              >
-                Delete
-              </button>
-            </div>
+            {onDelete && (
+              <div style={{ textAlign: 'right' }}>
+                <button
+                  onClick={() => onDelete(row)}
+                  style={{
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    color: '#9CA3AF',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    padding: '4px 8px',
+                    borderRadius: '6px',
+                    transition: 'color 0.15s, background-color 0.15s',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#F87171';
+                    e.currentTarget.style.backgroundColor = 'rgba(239,68,68,0.1)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#9CA3AF';
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            )}
           </div>
         ))
       )}
